@@ -2,6 +2,7 @@ package io.github.luversof.boot.connectioninfo.jdbc;
 
 import java.util.List;
 import java.util.Properties;
+import java.util.function.Supplier;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
@@ -18,6 +19,9 @@ public class HikariDataSourceConnectionInfoLoader
 
   protected String loaderKey = "hikaridatasource";
 
+  /** Micrometer MeterRegistry(Hikari setMetricRegistry가 받는 타입). micrometer가 없어도 쓰도록 Object로 받는다. */
+  private Supplier<Object> metricRegistrySupplier = () -> null;
+
   public HikariDataSourceConnectionInfoLoader(
       ConnectionInfoProperties connectionInfoProperties,
       List<ConnectionInfoReader<DataSourceConnectionConfig>> connectionInfoReaderList) {
@@ -29,10 +33,28 @@ public class HikariDataSourceConnectionInfoLoader
     return loaderKey;
   }
 
+  /**
+   * 풀을 만들 때 연결할 MeterRegistry를 정한다. 빈이 아닌 풀(LazyLoad로 만든 풀)도 hikaricp 지표가 붙는다. 풀마다 그때 꺼내므로
+   * MeterRegistry 빈을 늦게 찾아도 된다.
+   */
+  public void setMetricRegistrySupplier(Supplier<Object> metricRegistrySupplier) {
+    this.metricRegistrySupplier = metricRegistrySupplier;
+  }
+
   @Override
   protected ConnectionInfo<HikariDataSource> createConnectionInfo(
       DataSourceConnectionConfig connectionConfig) {
     var config = createHikariConfig(connectionConfig.getConnection());
+    // 지표 pool 태그와 로그에서 connection을 알아보도록 기본 이름(HikariPool-1) 대신 connection 이름을 쓴다
+    if (config.getPoolName() == null) {
+      config.setPoolName(connectionConfig.getConnection());
+    }
+    var metricRegistry = metricRegistrySupplier.get();
+    if (metricRegistry != null
+        && config.getMetricRegistry() == null
+        && config.getMetricsTrackerFactory() == null) {
+      config.setMetricRegistry(metricRegistry);
+    }
     var textEncryptor = TextEncryptorFactories.getDelegatingTextEncryptor();
     config.setJdbcUrl(connectionConfig.getUrl());
     config.setUsername(textEncryptor.decrypt(connectionConfig.getUsername()));

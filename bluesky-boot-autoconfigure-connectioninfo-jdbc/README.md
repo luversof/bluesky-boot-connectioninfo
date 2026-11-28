@@ -64,6 +64,9 @@ alias마다 `<alias>DataSource` 이름의 `HikariDataSource` 빈도 등록됩니
 - connection을 만들지 못했으면(메타 DB에 없음) 경고 로그만 남기고 빈을 만들지 않습니다. 기동은 계속됩니다.
 - 풀은 Loader가 닫으므로 Spring이 따로 닫지 않습니다.
 
+풀 이름(`poolName`)은 connection 이름입니다(설정에 `poolName`이 있으면 그 값). micrometer `MeterRegistry` 빈이 있으면
+빈이 아닌 풀(`ConnectionInfoUtil`로 실행 중에 만든 풀)까지 모든 풀에 `hikaricp_*{pool="<connection>"}` 지표가 붙습니다.
+
 ### 데이터베이스 스키마
 
 연결 정보를 저장할 테이블이 필요합니다:

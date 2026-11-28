@@ -11,6 +11,7 @@ import io.github.luversof.boot.connectioninfo.ConnectionInfoProperties;
 import io.github.luversof.boot.connectioninfo.ConnectionInfoProperties.ConnectionInfoLoaderProperties;
 import io.github.luversof.boot.connectioninfo.ConnectionInfoReader;
 import io.github.luversof.boot.connectioninfo.DataSourceConnectionConfig;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 class HikariDataSourceConnectionInfoLoaderTests {
 
@@ -32,6 +33,47 @@ class HikariDataSourceConnectionInfoLoaderTests {
     } finally {
       loader.destroy();
     }
+  }
+
+  @Test
+  void namesPoolAfterConnectionAndRegistersMetrics() {
+    // 빈이 아닌 풀(LazyLoad)도 지표가 붙고, pool 태그로 어느 connection인지 알 수 있어야 한다
+    var meterRegistry = new SimpleMeterRegistry();
+    var loader = loader(withoutFirstConnection());
+    loader.setMetricRegistrySupplier(() -> meterRegistry);
+
+    var dataSource = loader.load(List.of("db1")).getFirst().getConnection();
+
+    try {
+      assertThat(dataSource.getPoolName()).isEqualTo("db1");
+      assertThat(meterRegistry.find("hikaricp.connections.max").tag("pool", "db1").gauge())
+          .isNotNull();
+    } finally {
+      loader.destroy();
+    }
+  }
+
+  @Test
+  void keepsConfiguredPoolNameAndSkipsMetricsWithoutRegistry() {
+    var loaderProperties = withoutFirstConnection();
+    loaderProperties.setConnectionProperties(Map.of("db1", Map.of("poolName", "custom")));
+    var loader = loader(loaderProperties);
+
+    var dataSource = loader.load(List.of("db1")).getFirst().getConnection();
+
+    try {
+      assertThat(dataSource.getPoolName()).isEqualTo("custom");
+      assertThat(dataSource.getMetricRegistry()).isNull();
+    } finally {
+      loader.destroy();
+    }
+  }
+
+  /** initializationFailTimeout=-1: DB 없이도 풀을 만들 수 있게 첫 연결 시도를 건너뛴다 */
+  private static ConnectionInfoLoaderProperties withoutFirstConnection() {
+    var loaderProperties = new ConnectionInfoLoaderProperties();
+    loaderProperties.setProperties(Map.of("minimumIdle", "0", "initializationFailTimeout", "-1"));
+    return loaderProperties;
   }
 
   @Test

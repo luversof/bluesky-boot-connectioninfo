@@ -14,6 +14,7 @@ import io.github.luversof.boot.autoconfigure.connectioninfo.ConnectionInfoAutoCo
 import io.github.luversof.boot.connectioninfo.ConnectionInfoReader;
 import io.github.luversof.boot.connectioninfo.ConnectionInfoRegistry;
 import io.github.luversof.boot.connectioninfo.DataSourceConnectionConfig;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 /** alias마다 {alias}DataSource 빈이 등록되는지. DB 없이 풀을 만들도록 첫 연결 시도를 끈다. */
 class ConnectionInfoDataSourceBeanRegistrarTests {
@@ -43,6 +44,23 @@ class ConnectionInfoDataSourceBeanRegistrarTests {
               context.getBean(ConnectionInfoRegistry.class);
           assertThat(dataSource)
               .isSameAs(registry.getConnectionInfo("db_stock").getFirst().getConnection());
+        });
+  }
+
+  @Test
+  void connectsMeterRegistryToCreatedPools() {
+    this.contextRunner
+        .withPropertyValues(PREFIX + "connections.stock=db_stock")
+        .withBean(SimpleMeterRegistry.class)
+        .run(context -> {
+          assertThat(context).hasNotFailed();
+          assertThat(
+                  context
+                      .getBean(SimpleMeterRegistry.class)
+                      .find("hikaricp.connections.max")
+                      .tag("pool", "db_stock")
+                      .gauge())
+              .isNotNull();
         });
   }
 

@@ -5,6 +5,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import javax.sql.DataSource;
 
+import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -13,6 +14,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
+import org.springframework.util.ClassUtils;
 
 import com.microsoft.sqlserver.jdbc.SQLServerDriver;
 import com.zaxxer.hikari.HikariDataSource;
@@ -41,6 +43,9 @@ import io.github.luversof.boot.connectioninfo.jdbc.SQLServerDataSourceConnection
     havingValue = "true",
     matchIfMissing = true)
 public class ConnectionInfoJdbcAutoConfiguration {
+
+  private static final String METER_REGISTRY_CLASS_NAME =
+      "io.micrometer.core.instrument.MeterRegistry";
 
   @Configuration(proxyBeanMethods = false)
   @ConditionalOnClass({
@@ -129,9 +134,19 @@ public class ConnectionInfoJdbcAutoConfiguration {
       havingValue = "true")
   HikariDataSourceConnectionInfoLoader hikariDataSourceConnectionInfoLoader(
       ConnectionInfoProperties connectionInfoProperties,
-      List<ConnectionInfoReader<DataSourceConnectionConfig>> connectionInfoReaderList) {
-    return new HikariDataSourceConnectionInfoLoader(
-        connectionInfoProperties, connectionInfoReaderList);
+      List<ConnectionInfoReader<DataSourceConnectionConfig>> connectionInfoReaderList,
+      ListableBeanFactory beanFactory) {
+    var loader =
+        new HikariDataSourceConnectionInfoLoader(
+            connectionInfoProperties, connectionInfoReaderList);
+    // micrometer가 있으면 모든 풀(LazyLoad로 만든 풀 포함)에 hikaricp 지표를 붙인다. 클래스 이름으로 찾아 micrometer 없는 앱도 쓴다.
+    var classLoader = ClassUtils.getDefaultClassLoader();
+    if (ClassUtils.isPresent(METER_REGISTRY_CLASS_NAME, classLoader)) {
+      var meterRegistryType = ClassUtils.resolveClassName(METER_REGISTRY_CLASS_NAME, classLoader);
+      loader.setMetricRegistrySupplier(
+          () -> beanFactory.getBeanProvider(meterRegistryType).getIfAvailable());
+    }
+    return loader;
   }
 
   @Bean
