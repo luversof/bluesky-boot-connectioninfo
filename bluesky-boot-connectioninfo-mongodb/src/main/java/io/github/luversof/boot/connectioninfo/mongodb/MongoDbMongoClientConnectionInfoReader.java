@@ -63,8 +63,7 @@ public class MongoDbMongoClientConnectionInfoReader
 
   private String getConfigProperties(String key) {
     var encryptor = TextEncryptorFactories.getDelegatingTextEncryptor();
-    var loaderProperties =
-        connectionInfoProperties.getReaders().get(getReaderKey()).getProperties();
+    var loaderProperties = connectionInfoProperties.getReaderProperties(getReaderKey());
     return encryptor.decrypt(loaderProperties.get(key));
   }
 }

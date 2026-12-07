@@ -60,8 +60,7 @@ public abstract class AbstractDataSourceConnectionInfoReader<C extends DataSourc
   private JdbcTemplate getJdbcTemplate() {
     var encryptor = TextEncryptorFactories.getDelegatingTextEncryptor();
 
-    var readerProperties =
-        connectionInfoProperties.getReaders().get(getReaderKey()).getProperties();
+    var readerProperties = connectionInfoProperties.getReaderProperties(getReaderKey());
     String url = readerProperties.get("url");
     String username = encryptor.decrypt(readerProperties.get("username"));
     String password = encryptor.decrypt(readerProperties.get("password"));

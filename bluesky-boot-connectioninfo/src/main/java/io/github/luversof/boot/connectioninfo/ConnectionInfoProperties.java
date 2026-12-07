@@ -27,6 +27,19 @@ public class ConnectionInfoProperties {
     this.readers = readers;
   }
 
+  /**
+   * reader가 메타 DB에 붙을 때 쓰는 readers.{readerKey}.properties(url, username, password 등)를 돌려준다. 설정이 없으면
+   * 어떤 설정이 빠졌는지 알 수 있게 예외를 던진다(그냥 꺼내면 원인 모를 NPE가 난다).
+   */
+  public Map<String, String> getReaderProperties(String readerKey) {
+    var readerProperties = readers == null ? null : readers.get(readerKey);
+    if (readerProperties == null || readerProperties.getProperties() == null) {
+      throw new IllegalStateException(
+          "bluesky-boot.connection-info.readers." + readerKey + ".properties is not configured");
+    }
+    return readerProperties.getProperties();
+  }
+
   public Map<String, ConnectionInfoLoaderProperties> getLoaders() {
     return loaders;
   }

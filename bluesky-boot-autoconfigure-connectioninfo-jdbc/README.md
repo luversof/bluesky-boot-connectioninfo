@@ -38,10 +38,10 @@ AbstractDataSourceConnectionInfoLoader
 
 ```properties
 # MariaDB DataSource Reader 활성화
-bluesky-boot.connection-config.readers.mariadb-datasource.enabled=true
-bluesky-boot.connection-config.readers.mariadb-datasource.properties.url=jdbc:mariadb://localhost:3306/connection_info
-bluesky-boot.connection-config.readers.mariadb-datasource.properties.username={cipher}encrypted_username
-bluesky-boot.connection-config.readers.mariadb-datasource.properties.password={cipher}encrypted_password
+bluesky-boot.connection-info.readers.mariadb-datasource.enabled=true
+bluesky-boot.connection-info.readers.mariadb-datasource.properties.url=jdbc:mariadb://localhost:3306/connection_info
+bluesky-boot.connection-info.readers.mariadb-datasource.properties.username={cipher}encrypted_username
+bluesky-boot.connection-info.readers.mariadb-datasource.properties.password={cipher}encrypted_password
 
 # HikariDataSource Loader 활성화
 bluesky-boot.connection-info.loaders.hikaridatasource.enabled=true
@@ -103,52 +103,30 @@ INSERT INTO DataSourceConnectionConfig (connection, url, username, password) VAL
 
 ### 2. DataSource 주입 및 사용
 
+설정에 적은 alias는 `<alias>DataSource` 빈으로 주입합니다(위 예시의 `app1`).
+
 ```java
-@Service
-public class DatabaseService {
-    
-    private final ConnectionInfoRegistry<HikariDataSource> connectionRegistry;
-    
-    public DatabaseService(ConnectionInfoRegistry<HikariDataSource> connectionRegistry) {
-        this.connectionRegistry = connectionRegistry;
+@Configuration
+public class App1JdbcConfig {
+
+    @Bean
+    JdbcTemplate app1JdbcTemplate(@Qualifier("app1DataSource") DataSource dataSource) {
+        return new JdbcTemplate(dataSource);
     }
-    
-    public void useDatabase(String connectionName) {
-        Optional<HikariDataSource> dataSource = connectionRegistry.getConnectionInfoList()
-            .stream()
-            .filter(info -> info.getConnectionInfoKey().getConnection().equals(connectionName))
-            .map(ConnectionInfo::getConnection)
-            .findFirst();
-            
-        dataSource.ifPresent(ds -> {
-            // DataSource 사용
-            try (Connection conn = ds.getConnection()) {
-                // 데이터베이스 작업 수행
-            }
-        });
+
+    // 트랜잭션 매니저와 JDBC 작업이 같은 DataSource 객체를 써야 같은 트랜잭션에 묶인다
+    @Bean
+    PlatformTransactionManager app1TransactionManager(@Qualifier("app1DataSource") DataSource dataSource) {
+        return new DataSourceTransactionManager(dataSource);
     }
 }
 ```
 
-### 3. JdbcTemplate과 함께 사용
+설정에 미리 적지 않은 connection은 실행 중에 이름으로 꺼냅니다. 처음 보는 이름이면 메타 DB에서 읽어 풀을 만들고 registry에 올립니다.
+없는 connection이면 `null`을 돌려줍니다.
 
 ```java
-@Configuration
-public class DatabaseConfiguration {
-    
-    @Bean
-    @Primary
-    public JdbcTemplate primaryJdbcTemplate(ConnectionInfoRegistry<HikariDataSource> registry) {
-        DataSource primaryDataSource = registry.getConnectionInfoList()
-            .stream()
-            .filter(info -> "primary-db".equals(info.getConnectionInfoKey().getConnection()))
-            .map(ConnectionInfo::getConnection)
-            .findFirst()
-            .orElseThrow(() -> new IllegalStateException("Primary database not found"));
-            
-        return new JdbcTemplate(primaryDataSource);
-    }
-}
+DataSource dataSource = ConnectionInfoUtil.getConnection("report-db", DataSource.class);
 ```
 
 ## 지원 데이터베이스
@@ -176,8 +154,8 @@ public class DatabaseConfiguration {
 
 ```properties
 # 암호화된 값 사용
-bluesky-boot.connection-config.readers.mariadb-datasource.properties.username={cipher}AQB...
-bluesky-boot.connection-config.readers.mariadb-datasource.properties.password={cipher}AQC...
+bluesky-boot.connection-info.readers.mariadb-datasource.properties.username={cipher}AQB...
+bluesky-boot.connection-info.readers.mariadb-datasource.properties.password={cipher}AQC...
 ```
 
 ### 설정 파일 보안
@@ -190,23 +168,26 @@ bluesky-boot.connection-config.readers.mariadb-datasource.properties.password={c
 
 ### 커스텀 데이터베이스 지원
 
-새로운 데이터베이스를 지원하려면 `AbstractDataSourceConnectionConfigReader`를 확장합니다:
+새로운 데이터베이스를 지원하려면 `AbstractDataSourceConnectionInfoReader`를 확장합니다:
 
 ```java
-@Component
-public class CustomDatabaseConnectionConfigReader 
-    extends AbstractDataSourceConnectionConfigReader<DataSourceConnectionConfig> {
-    
-    @Getter
-    protected String readerKey = "custom-database";
-    
-    @Getter 
-    protected Driver readerDriver = new com.custom.jdbc.Driver();
-    
-    public CustomDatabaseConnectionConfigReader(ConnectionInfoProperties properties) {
+public class CustomDatabaseConnectionInfoReader
+    extends AbstractDataSourceConnectionInfoReader<DataSourceConnectionConfig> {
+
+    public CustomDatabaseConnectionInfoReader(ConnectionInfoProperties properties) {
         super(properties);
     }
-    
+
+    @Override
+    public String getReaderKey() {
+        return "custom-database";
+    }
+
+    @Override
+    protected Driver getReaderDriver() {
+        return new com.custom.jdbc.Driver();
+    }
+
     @Override
     protected RowMapper<DataSourceConnectionConfig> getConnectionConfigRowMapper() {
         return new DataClassRowMapper<>(DataSourceConnectionConfig.class);
@@ -219,24 +200,27 @@ public class CustomDatabaseConnectionConfigReader
 다른 DataSource 구현체를 사용하려면 `AbstractDataSourceConnectionInfoLoader`를 확장합니다:
 
 ```java
-@Component
-public class CustomDataSourceConnectionInfoLoader 
+public class CustomDataSourceConnectionInfoLoader
     extends AbstractDataSourceConnectionInfoLoader<CustomDataSource, DataSourceConnectionConfig> {
-    
-    @Getter
-    protected String loaderKey = "customdatasource";
-    
+
+    public CustomDataSourceConnectionInfoLoader(
+            ConnectionInfoProperties properties,
+            List<ConnectionInfoReader<DataSourceConnectionConfig>> readers) {
+        super(properties, readers);
+    }
+
+    @Override
+    public String getLoaderKey() {
+        return "customdatasource";
+    }
+
     @Override
     protected ConnectionInfo<CustomDataSource> createConnectionInfo(
             DataSourceConnectionConfig connectionConfig) {
-        // 커스텀 DataSource 생성 로직
         CustomDataSource dataSource = new CustomDataSource();
         // 설정...
-        
         return new ConnectionInfo<>(
-            new ConnectionInfoKey(getLoaderKey(), connectionConfig.getConnection()),
-            dataSource
-        );
+            new ConnectionInfoKey(getLoaderKey(), connectionConfig.getConnection()), dataSource);
     }
 }
 ```
@@ -245,10 +229,10 @@ public class CustomDataSourceConnectionInfoLoader
 
 ### DevCheck 통합
 
-개발 환경에서 연결 정보 상태를 확인할 수 있습니다:
+`bluesky-boot.dev-check.enabled=true`이면 registry에 올라간 connection 목록을 볼 수 있습니다:
 
 ```
-GET /devcheck/connection-info
+GET /blueskyBoot/connectionInfo/connectionInfoKeyList
 ```
 
 ### 로깅
@@ -263,26 +247,30 @@ logging.level.io.github.luversof.boot.connectioninfo.jdbc=DEBUG
 
 ### 일반적인 문제와 해결방법
 
-1. **연결 정보를 찾을 수 없음**
-   ```
-   cannot find database connection (connection-name)
-   ```
+1. **연결 정보를 찾을 수 없음** (`<alias>DataSource` 빈이 없거나 `ConnectionInfoUtil.getConnection`이 `null`)
+   - DEBUG 로그에 `cannot find database connection (connection-name)`이 남습니다
    - 데이터베이스에 해당 connection 데이터가 있는지 확인
    - 설정된 연결 이름이 정확한지 확인
 
-2. **데이터베이스 연결 실패**
+2. **reader 설정 누락**
+   ```
+   bluesky-boot.connection-info.readers.<reader>.properties is not configured
+   ```
+   - reader를 켰지만(`enabled=true`) 메타 DB의 url · username · password를 설정하지 않았습니다
+
+3. **데이터베이스 연결 실패**
    - Reader용 데이터베이스 연결 정보 확인
    - 네트워크 연결 상태 확인
    - 자격증명 복호화 확인
 
-3. **Driver 클래스를 찾을 수 없음**
+4. **Driver 클래스를 찾을 수 없음**
    - 필요한 JDBC Driver 의존성이 추가되어 있는지 확인
    - 클래스패스에 올바른 Driver가 포함되어 있는지 확인
 
 ## 요구사항
 
-- Java 17+
-- Spring Boot 3.x
+- Java 25+
+- Spring Boot 4.x
 - 지원 데이터베이스의 JDBC Driver
 - bluesky-boot-connectioninfo 모듈
 - bluesky-boot-crypto 모듈 (암호화 기능 사용시)

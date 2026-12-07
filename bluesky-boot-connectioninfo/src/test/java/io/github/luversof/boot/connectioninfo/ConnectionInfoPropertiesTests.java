@@ -1,6 +1,7 @@
 package io.github.luversof.boot.connectioninfo;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
@@ -50,5 +51,25 @@ class ConnectionInfoPropertiesTests {
         .containsEntry("google_api", List.of("google_api_postgresql"));
     assertThat(loaderProperties.getConnectionProperties())
         .containsEntry("stock_postgresql", Map.of("maximumPoolSize", "20"));
+  }
+
+  @Test
+  void readerPropertiesNamesTheMissingSettingWhenEnabledWithoutProperties() {
+    // enabled 만 있고 url 등이 없으면(config server 없이 띄운 경우) NPE 대신 빠진 설정 이름을 알려야 한다
+    var source =
+        new MapConfigurationPropertySource(
+            Map.of("bluesky-boot.connection-info.readers.mariadb-datasource.enabled", "true"));
+
+    var properties =
+        new Binder(source)
+            .bind("bluesky-boot.connection-info", ConnectionInfoProperties.class)
+            .get();
+
+    assertThatThrownBy(() -> properties.getReaderProperties("mariadb-datasource"))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage(
+            "bluesky-boot.connection-info.readers.mariadb-datasource.properties is not configured");
+    assertThatThrownBy(() -> properties.getReaderProperties("postgresql-datasource"))
+        .isInstanceOf(IllegalStateException.class);
   }
 }
