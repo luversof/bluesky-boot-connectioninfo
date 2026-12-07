@@ -98,8 +98,12 @@ class MongoConnectionInfoTests {
   void toStringHidesPassword() {
     var config = config("a");
     config.setPassword("secret");
+    config.setConnectionString("mongodb://user:secret@host1:27017/db?authSource=admin");
 
-    assertThat(config.toString()).doesNotContain("secret").contains("password=****");
+    assertThat(config.toString())
+        .doesNotContain("secret")
+        .contains("password=****")
+        .contains("mongodb://****@host1:27017/db?authSource=admin");
   }
 
   private static MongoClientConnectionConfig config(String connection) {

@@ -85,6 +85,21 @@ class HikariDataSourceConnectionInfoLoaderTests {
   }
 
   @Test
+  void doesNotFailFastUnlessConfigured() {
+    // 대상 DB 하나가 내려가 있어도 풀 생성(앱 기동)이 실패하지 않아야 한다
+    var loader = loader(new ConnectionInfoLoaderProperties());
+    assertThat(loader.createHikariConfig("db1").getInitializationFailTimeout()).isEqualTo(-1);
+    var dataSource = loader.load(List.of("db1")).getFirst().getConnection();
+    loader.destroy();
+    assertThat(dataSource.isClosed()).isTrue();
+
+    var failFast = new ConnectionInfoLoaderProperties();
+    failFast.setProperties(Map.of("initializationFailTimeout", "1"));
+    assertThat(loader(failFast).createHikariConfig("db1").getInitializationFailTimeout())
+        .isEqualTo(1);
+  }
+
+  @Test
   void connectionPropertiesOverrideLoaderPropertiesForThatConnectionOnly() {
     var loaderProperties = new ConnectionInfoLoaderProperties();
     loaderProperties.setProperties(Map.of("maximumPoolSize", "5", "minimumIdle", "1"));

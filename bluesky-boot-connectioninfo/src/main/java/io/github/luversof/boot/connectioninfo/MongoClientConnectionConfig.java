@@ -66,7 +66,10 @@ public class MongoClientConnectionConfig implements ConnectionConfig {
     return "MongoClientConnectionConfig(connection="
         + this.getConnection()
         + ", connectionString="
-        + this.getConnectionString()
+        // properties reader는 복호화한 계정을 connectionString에 넣으므로 사용자 정보 부분도 가린다
+        + (this.getConnectionString() == null
+            ? null
+            : this.getConnectionString().replaceFirst("//[^@/]*@", "//****@"))
         + ", database="
         + this.getDatabase()
         + ", userName="

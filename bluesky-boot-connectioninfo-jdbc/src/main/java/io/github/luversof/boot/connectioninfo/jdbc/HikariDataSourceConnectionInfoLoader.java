@@ -74,10 +74,10 @@ public class HikariDataSourceConnectionInfoLoader
         (connectionInfoProperties == null || connectionInfoProperties.getLoaders() == null)
             ? null
             : connectionInfoProperties.getLoaders().get(getLoaderKey());
-    if (loaderProperties == null) {
-      return new HikariConfig();
-    }
     var properties = new Properties();
+    if (loaderProperties == null) {
+      return withoutFailFast(new HikariConfig(), properties);
+    }
     if (loaderProperties.getProperties() != null) {
       properties.putAll(loaderProperties.getProperties());
     }
@@ -88,6 +88,18 @@ public class HikariDataSourceConnectionInfoLoader
           .findFirst()
           .ifPresent(entry -> properties.putAll(entry.getValue()));
     }
-    return properties.isEmpty() ? new HikariConfig() : new HikariConfig(properties);
+    return withoutFailFast(
+        properties.isEmpty() ? new HikariConfig() : new HikariConfig(properties), properties);
+  }
+
+  /**
+   * initializationFailTimeout을 지정하지 않았으면 -1로 둔다. HikariCP 기본값(1)은 풀을 만들 때 바로 연결해 실패하면 예외를 던지므로 대상
+   * DB 하나만 내려가 있어도 앱 기동이 실패한다. Spring Boot DataSource처럼 첫 사용 때 연결한다.
+   */
+  private static HikariConfig withoutFailFast(HikariConfig config, Properties properties) {
+    if (!properties.containsKey("initializationFailTimeout")) {
+      config.setInitializationFailTimeout(-1);
+    }
+    return config;
   }
 }

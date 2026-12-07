@@ -49,6 +49,8 @@ bluesky-boot.connection-info.loaders.hikaridatasource.connections.app1=connectio
 bluesky-boot.connection-info.loaders.hikaridatasource.connections.app2=connection3,connection4
 # (선택) 모든 HikariDataSource에 적용할 HikariConfig 속성. 이름은 HikariConfig 속성 그대로(camelCase) 쓴다.
 # 지정하지 않으면 HikariCP 기본값(connection마다 연결 10개 유지)을 쓴다.
+# 단 initializationFailTimeout만은 기본이 -1이다: 풀을 만들 때 연결하지 않아, 대상 DB가 내려가 있어도 기동이 계속된다.
+# 기동 때 연결을 확인하려면 initializationFailTimeout=1 을 지정한다.
 bluesky-boot.connection-info.loaders.hikaridatasource.properties.maximumPoolSize=5
 bluesky-boot.connection-info.loaders.hikaridatasource.properties.minimumIdle=1
 # (선택) connection 하나에만 적용할 속성. key는 connection 이름이고, 위의 공통 속성을 덮어쓴다.
@@ -56,7 +58,7 @@ bluesky-boot.connection-info.loaders.hikaridatasource.connection-properties.conn
 ```
 
 `connections.<alias>=<connection>`의 alias(위의 `app1`)는 코드에서 connection 이름 대신 쓸 수 있습니다.
-`ConnectionInfoUtil.getConnection("app1", DataSource.class)`는 `connection1`을 반환합니다. alias가 여러 connection을 가리키면 첫 번째를 씁니다.
+`ConnectionInfoUtil.getConnection("app1", DataSource.class)`는 `connection1`을 반환합니다. alias가 여러 connection을 가리키면 첫 번째를 씁니다. alias도 connection 이름처럼 대소문자를 구분하지 않습니다.
 
 alias마다 `<alias>DataSource` 이름의 `HikariDataSource` 빈도 등록됩니다(위 예시는 `app1DataSource`, `app2DataSource`).
 `@Qualifier("app1DataSource") DataSource dataSource`로 주입할 수 있고, 빈이므로 Spring Boot가 hikaricp 지표와 DB health를 붙입니다.

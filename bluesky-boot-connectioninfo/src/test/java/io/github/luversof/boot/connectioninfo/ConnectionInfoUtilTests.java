@@ -160,6 +160,7 @@ class ConnectionInfoUtilTests {
       ConnectionInfoUtil.setApplicationContext(context);
 
       assertThat(ConnectionInfoUtil.getConnection("int_alias", Integer.class)).isEqualTo(2);
+      assertThat(ConnectionInfoUtil.getConnection("INT_Alias", Integer.class)).isEqualTo(2);
       assertThat(ConnectionInfoUtil.getConnection("int-eager", Integer.class)).isEqualTo(1);
       assertThat(ConnectionInfoUtil.getConnection("int_alias", String.class)).isNull();
 

@@ -130,7 +130,10 @@ public final class ConnectionInfoUtil {
             connectionInfoProperties.getLoaders().get(loaderTarget.loader().getLoaderKey()))
         .filter(loaderProperties ->
             loaderProperties != null && loaderProperties.getConnections() != null)
-        .map(loaderProperties -> loaderProperties.getConnections().get(connectionKeyOrAlias))
+        // registry처럼 alias도 대소문자를 구분하지 않는다
+        .flatMap(loaderProperties -> loaderProperties.getConnections().entrySet().stream())
+        .filter(entry -> entry.getKey().equalsIgnoreCase(connectionKeyOrAlias))
+        .map(Map.Entry::getValue)
         .filter(connectionList -> connectionList != null && !connectionList.isEmpty())
         .map(List::getFirst)
         .findFirst()
