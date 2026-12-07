@@ -4,6 +4,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -92,9 +93,13 @@ public class PropertiesMongoClientConnectionInfoReader
 
   /** connection-map 설정 하나를 읽는다. 필수 정보가 없거나 계정 정보가 반쪽이면 null. */
   private MongoClientConnectionConfig readConnectionConfig(String connectionName) {
-    // MongoDbConnectionMapProperties에서 설정 가져오기
+    // registry처럼 connection 이름은 대소문자를 구분하지 않는다
     MongoDbConnectionMapProperties.MongoConnectionConfig connConfig =
-        connectionMapProperties.getConnectionMap().get(connectionName);
+        connectionMapProperties.getConnectionMap().entrySet().stream()
+            .filter(entry -> entry.getKey().equalsIgnoreCase(connectionName))
+            .map(Map.Entry::getValue)
+            .findFirst()
+            .orElse(null);
 
     if (connConfig == null || connConfig.getHosts() == null || connConfig.getDatabase() == null) {
       // 필수 정보가 없으면 skip

@@ -95,6 +95,24 @@ class MongoConnectionInfoTests {
   }
 
   @Test
+  void findsConnectionMapEntryIgnoringCase() {
+    var connConfig = new MongoDbConnectionMapProperties.MongoConnectionConfig();
+    connConfig.setHosts("h1:27017");
+    connConfig.setDatabase("db");
+    var connectionMapProperties = new MongoDbConnectionMapProperties();
+    connectionMapProperties.setConnectionMap(Map.of("Mongo1", connConfig));
+    var reader =
+        new PropertiesMongoClientConnectionInfoReader(
+            new ConnectionInfoProperties(),
+            new MongoDbDefaultProperties(),
+            connectionMapProperties);
+
+    assertThat(reader.readConnectionConfigList(List.of("mongo1")))
+        .extracting(MongoClientConnectionConfig::getConnection)
+        .containsExactly("mongo1");
+  }
+
+  @Test
   void toStringHidesPassword() {
     var config = config("a");
     config.setPassword("secret");

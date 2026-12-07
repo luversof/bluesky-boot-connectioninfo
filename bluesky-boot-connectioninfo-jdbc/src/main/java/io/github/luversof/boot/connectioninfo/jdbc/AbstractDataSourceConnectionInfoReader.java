@@ -7,6 +7,7 @@ import java.util.List;
 
 import org.jspecify.annotations.NonNull;
 import org.springframework.jdbc.core.ArgumentPreparedStatementSetter;
+import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
@@ -55,7 +56,11 @@ public abstract class AbstractDataSourceConnectionInfoReader<C extends DataSourc
             getConnectionConfigRowMapper());
   }
 
-  protected abstract @NonNull RowMapper<C> getConnectionConfigRowMapper();
+  /** 조회 결과를 DataSourceConnectionConfig로 바꾼다. C가 하위 타입이면 하위 클래스가 덮어써야 한다. */
+  @SuppressWarnings("unchecked")
+  protected @NonNull RowMapper<C> getConnectionConfigRowMapper() {
+    return (RowMapper<C>) new DataClassRowMapper<>(DataSourceConnectionConfig.class);
+  }
 
   private JdbcTemplate getJdbcTemplate() {
     var encryptor = TextEncryptorFactories.getDelegatingTextEncryptor();

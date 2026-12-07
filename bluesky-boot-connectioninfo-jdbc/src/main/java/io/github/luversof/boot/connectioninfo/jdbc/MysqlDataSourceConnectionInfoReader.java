@@ -2,9 +2,6 @@ package io.github.luversof.boot.connectioninfo.jdbc;
 
 import java.sql.Driver;
 
-import org.springframework.jdbc.core.DataClassRowMapper;
-import org.springframework.jdbc.core.RowMapper;
-
 import io.github.luversof.boot.connectioninfo.ConnectionInfoProperties;
 import io.github.luversof.boot.connectioninfo.DataSourceConnectionConfig;
 
@@ -29,10 +26,5 @@ public class MysqlDataSourceConnectionInfoReader
 
   public MysqlDataSourceConnectionInfoReader(ConnectionInfoProperties connectionInfoProperties) {
     super(connectionInfoProperties);
-  }
-
-  @Override
-  protected RowMapper<DataSourceConnectionConfig> getConnectionConfigRowMapper() {
-    return new DataClassRowMapper<>(DataSourceConnectionConfig.class);
   }
 }
