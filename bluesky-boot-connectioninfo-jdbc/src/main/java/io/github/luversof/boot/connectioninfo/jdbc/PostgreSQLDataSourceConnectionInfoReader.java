@@ -1,6 +1,10 @@
 package io.github.luversof.boot.connectioninfo.jdbc;
 
 import java.sql.Driver;
+import java.util.List;
+import java.util.Locale;
+
+import org.jspecify.annotations.NonNull;
 
 import io.github.luversof.boot.connectioninfo.ConnectionInfoProperties;
 import io.github.luversof.boot.connectioninfo.DataSourceConnectionConfig;
@@ -19,8 +23,16 @@ public class PostgreSQLDataSourceConnectionInfoReader
         """
         SELECT connection, url, username, password
         FROM "DataSourceConnectionConfig"
-        WHERE connection IN ({0})
+        WHERE lower(connection) IN ({0})
         """;
+  }
+
+  /** Postgres는 문자열 비교가 대소문자를 구분하므로 registry처럼 대소문자를 무시하도록 양쪽을 소문자로 비교한다. */
+  @Override
+  public List<DataSourceConnectionConfig> readConnectionConfigList(
+      @NonNull List<String> connectionList) {
+    return super.readConnectionConfigList(
+        connectionList.stream().map(connection -> connection.toLowerCase(Locale.ROOT)).toList());
   }
 
   @Override

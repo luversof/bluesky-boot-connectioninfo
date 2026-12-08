@@ -7,7 +7,7 @@ Spring Boot 자동 구성 모듈로, 데이터베이스에서 JDBC DataSource �
 이 모듈은 다음과 같은 기능을 제공합니다:
 
 - **동적 DataSource 연결 정보 로드**: 데이터베이스에서 연결 정보를 읽어와 런타임에 DataSource 생성
-- **다중 데이터베이스 지원**: MariaDB, PostgreSQL, SQL Server 지원
+- **다중 데이터베이스 지원**: MySQL, MariaDB, PostgreSQL, SQL Server 지원
 - **HikariCP 통합**: HikariDataSource를 통한 고성능 커넥션 풀링
 - **암호화된 자격증명**: 비밀번호 등 민감한 정보의 암호화 저장 및 복호화
 - **Spring Boot 자동 구성**: 조건부 Bean 등록으로 간편한 설정
@@ -16,17 +16,18 @@ Spring Boot 자동 구성 모듈로, 데이터베이스에서 JDBC DataSource �
 
 ### 핵심 컴포넌트
 
-1. **ConnectionConfigReader**: 데이터베이스에서 연결 정보를 읽는 인터페이스
+1. **ConnectionInfoReader**: 데이터베이스에서 연결 정보를 읽는 인터페이스
 2. **ConnectionInfoLoader**: 연결 정보를 기반으로 실제 DataSource를 생성하는 인터페이스
 3. **ConnectionInfoRegistry**: 생성된 연결 정보들을 관리하는 레지스트리
 
 ### 클래스 구조
 
 ```
-AbstractDataSourceConnectionConfigReader
-├── MariaDbDataSourceConnectionConfigReader
-├── PostgreSQLDataSourceConnectionConfigReader
-└── SQLServerDataSourceConnectionConfigReader
+AbstractDataSourceConnectionInfoReader
+├── MysqlDataSourceConnectionInfoReader
+├── MariaDbDataSourceConnectionInfoReader
+├── PostgreSQLDataSourceConnectionInfoReader
+└── SQLServerDataSourceConnectionInfoReader
 
 AbstractDataSourceConnectionInfoLoader
 └── HikariDataSourceConnectionInfoLoader
@@ -133,6 +134,11 @@ DataSource dataSource = ConnectionInfoUtil.getConnection("report-db", DataSource
 
 ## 지원 데이터베이스
 
+### MySQL
+- **Reader Key**: `mysql-datasource`
+- **Driver**: `com.mysql.cj.jdbc.Driver`
+- **URL 형식**: `jdbc:mysql://host:port/database`
+
 ### MariaDB
 - **Reader Key**: `mariadb-datasource`
 - **Driver**: `org.mariadb.jdbc.Driver`
@@ -188,11 +194,6 @@ public class CustomDatabaseConnectionInfoReader
     @Override
     protected Driver getReaderDriver() {
         return new com.custom.jdbc.Driver();
-    }
-
-    @Override
-    protected RowMapper<DataSourceConnectionConfig> getConnectionConfigRowMapper() {
-        return new DataClassRowMapper<>(DataSourceConnectionConfig.class);
     }
 }
 ```

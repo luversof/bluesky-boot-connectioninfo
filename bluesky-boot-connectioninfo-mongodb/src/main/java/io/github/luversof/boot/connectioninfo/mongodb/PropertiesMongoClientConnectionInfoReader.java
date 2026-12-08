@@ -22,9 +22,7 @@ import io.github.luversof.boot.security.crypto.factory.TextEncryptorFactories;
  * <p>기본 설정 예시:
  *
  * <pre>
- * # 기본 연결 설정
- * bluesky-boot.connection-info.mongodb.host=localhost
- * bluesky-boot.connection-info.mongodb.port=27017
+ * # 기본 연결 설정(주소는 아래 connection-map.{connectionName}.hosts 로 정한다)
  * bluesky-boot.connection-info.mongodb.authentication-database=admin
  *
  * # Connection Pool 설정

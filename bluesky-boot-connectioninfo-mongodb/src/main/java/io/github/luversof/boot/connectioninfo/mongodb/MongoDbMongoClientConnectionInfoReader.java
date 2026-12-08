@@ -10,6 +10,8 @@ import org.bson.codecs.pojo.PojoCodecProvider;
 import com.mongodb.MongoClientSettings;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
+import com.mongodb.client.model.Collation;
+import com.mongodb.client.model.CollationStrength;
 
 import io.github.luversof.boot.connectioninfo.ConnectionInfoProperties;
 import io.github.luversof.boot.connectioninfo.ConnectionInfoReader;
@@ -39,7 +41,14 @@ public class MongoDbMongoClientConnectionInfoReader
       var mongoCollection = mongoDatabase.getCollection("MongoClientConnectionConfig");
       var query = new Document("connection", new Document("$in", connectionList));
       var mongoDbMongoClientConnectionConfigList =
-          mongoCollection.find(query, MongoClientConnectionConfig.class);
+          mongoCollection
+              .find(query, MongoClientConnectionConfig.class)
+              // registry처럼 connection 이름은 대소문자를 구분하지 않는다(SECONDARY = 대소문자 무시 비교)
+              .collation(
+                  Collation.builder()
+                      .locale("en")
+                      .collationStrength(CollationStrength.SECONDARY)
+                      .build());
       return mongoDbMongoClientConnectionConfigList.into(new ArrayList<>());
     }
   }
