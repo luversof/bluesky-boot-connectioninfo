@@ -13,11 +13,12 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 
 import io.github.luversof.boot.connectioninfo.ConnectionInfoProperties;
+import io.github.luversof.boot.connectioninfo.ConnectionInfoReader;
 import io.github.luversof.boot.connectioninfo.DataSourceConnectionConfig;
 import io.github.luversof.boot.security.crypto.factory.TextEncryptorFactories;
 
 public abstract class AbstractDataSourceConnectionInfoReader<C extends DataSourceConnectionConfig>
-    implements DataSourceConnectionInfoReader<C> {
+    implements ConnectionInfoReader<C> {
 
   protected final ConnectionInfoProperties connectionInfoProperties;
 

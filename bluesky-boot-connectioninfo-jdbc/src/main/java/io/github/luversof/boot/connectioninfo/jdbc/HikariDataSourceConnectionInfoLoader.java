@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
+import io.github.luversof.boot.connectioninfo.AbstractConnectionInfoLoader;
 import io.github.luversof.boot.connectioninfo.ConnectionInfo;
 import io.github.luversof.boot.connectioninfo.ConnectionInfoKey;
 import io.github.luversof.boot.connectioninfo.ConnectionInfoProperties;
@@ -15,7 +16,7 @@ import io.github.luversof.boot.connectioninfo.DataSourceConnectionConfig;
 import io.github.luversof.boot.security.crypto.factory.TextEncryptorFactories;
 
 public class HikariDataSourceConnectionInfoLoader
-    extends AbstractDataSourceConnectionInfoLoader<HikariDataSource, DataSourceConnectionConfig> {
+    extends AbstractConnectionInfoLoader<HikariDataSource, DataSourceConnectionConfig> {
 
   protected String loaderKey = "hikaridatasource";
 

@@ -92,7 +92,7 @@ public class ConnectionInfoJdbcAutoConfiguration {
     DataSource.class,
     JdbcTemplate.class,
     HikariDataSource.class,
-    com.mysql.jdbc.Driver.class
+    com.mysql.cj.jdbc.Driver.class
   })
   static class MysqlDbDataSourceConnectionInfoConfiguration {
 

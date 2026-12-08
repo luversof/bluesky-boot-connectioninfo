@@ -129,8 +129,7 @@ public final class ConnectionInfoUtil {
 
   /** connectionType을 만드는 Loader의 connections 설정에서 alias를 connection key로 바꾼다. alias가 아니면 그대로 둔다. */
   private static String resolveAlias(Lookup lookup, String connectionKeyOrAlias) {
-    var connectionInfoProperties =
-        applicationContext.getBeanProvider(ConnectionInfoProperties.class).getIfAvailable();
+    var connectionInfoProperties = lookup.connectionInfoProperties();
     if (connectionInfoProperties == null || connectionInfoProperties.getLoaders() == null) {
       return connectionKeyOrAlias;
     }
@@ -171,9 +170,14 @@ public final class ConnectionInfoUtil {
     return null;
   }
 
-  /** connectionType으로 찾을 Registry와 LazyLoad할 Loader. 제네릭 빈 검색은 Spring이 캐시하지 않아 타입별로 한 번만 구한다. */
+  /**
+   * connectionType으로 찾을 Registry와 LazyLoad할 Loader, alias를 풀 설정. 제네릭 빈 검색은 Spring이 캐시하지 않아 타입별로 한
+   * 번만 구한다.
+   */
   private record Lookup(
-      List<ConnectionInfoRegistry<Object>> registries, List<LoaderTarget> loaderTargets) {}
+      List<ConnectionInfoRegistry<Object>> registries,
+      List<LoaderTarget> loaderTargets,
+      ConnectionInfoProperties connectionInfoProperties) {}
 
   /** Loader와 그 Loader가 만든 connection을 담을 Registry */
   private record LoaderTarget(
@@ -213,7 +217,10 @@ public final class ConnectionInfoUtil {
             });
       }
     }
-    return new Lookup(List.copyOf(registries), List.copyOf(loaderTargets));
+    return new Lookup(
+        List.copyOf(registries),
+        List.copyOf(loaderTargets),
+        applicationContext.getBeanProvider(ConnectionInfoProperties.class).getIfAvailable());
   }
 
   private static List<ConnectionInfoRegistry<Object>> registries(Class<?> connectionType) {

@@ -29,7 +29,7 @@ AbstractDataSourceConnectionInfoReader
 ├── PostgreSQLDataSourceConnectionInfoReader
 └── SQLServerDataSourceConnectionInfoReader
 
-AbstractDataSourceConnectionInfoLoader
+AbstractConnectionInfoLoader
 └── HikariDataSourceConnectionInfoLoader
 ```
 
@@ -200,11 +200,11 @@ public class CustomDatabaseConnectionInfoReader
 
 ### 커스텀 DataSource 구현
 
-다른 DataSource 구현체를 사용하려면 `AbstractDataSourceConnectionInfoLoader`를 확장합니다:
+다른 DataSource 구현체를 사용하려면 `AbstractConnectionInfoLoader`를 확장합니다:
 
 ```java
 public class CustomDataSourceConnectionInfoLoader
-    extends AbstractDataSourceConnectionInfoLoader<CustomDataSource, DataSourceConnectionConfig> {
+    extends AbstractConnectionInfoLoader<CustomDataSource, DataSourceConnectionConfig> {
 
     public CustomDataSourceConnectionInfoLoader(
             ConnectionInfoProperties properties,

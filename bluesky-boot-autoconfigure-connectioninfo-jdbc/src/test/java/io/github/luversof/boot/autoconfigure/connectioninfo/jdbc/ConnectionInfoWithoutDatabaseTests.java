@@ -11,6 +11,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 
 import io.github.luversof.boot.autoconfigure.connectioninfo.ConnectionInfoAutoConfiguration;
+import io.github.luversof.boot.connectioninfo.AbstractConnectionInfoLoader;
 import io.github.luversof.boot.connectioninfo.ConnectionInfo;
 import io.github.luversof.boot.connectioninfo.ConnectionInfoDevCheckController;
 import io.github.luversof.boot.connectioninfo.ConnectionInfoKey;
@@ -18,7 +19,6 @@ import io.github.luversof.boot.connectioninfo.ConnectionInfoProperties;
 import io.github.luversof.boot.connectioninfo.ConnectionInfoReader;
 import io.github.luversof.boot.connectioninfo.ConnectionInfoRegistry;
 import io.github.luversof.boot.connectioninfo.DataSourceConnectionConfig;
-import io.github.luversof.boot.connectioninfo.jdbc.AbstractDataSourceConnectionInfoLoader;
 
 /** 실제 DB 없이 도는 시험. */
 class ConnectionInfoWithoutDatabaseTests {
@@ -84,8 +84,7 @@ class ConnectionInfoWithoutDatabaseTests {
 
   /** DB 에 붙지 않는 DataSource 를 만들어 close 여부만 센다. */
   static class ClosableLoader
-      extends AbstractDataSourceConnectionInfoLoader<
-          ClosableDataSource, DataSourceConnectionConfig> {
+      extends AbstractConnectionInfoLoader<ClosableDataSource, DataSourceConnectionConfig> {
 
     final List<String> closed = new ArrayList<>();
 
