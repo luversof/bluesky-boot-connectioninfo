@@ -54,11 +54,10 @@ public interface ConnectionInfoReader<C extends ConnectionConfig> {
 
 ### 3. ConnectionInfo<T>
 ```java
-@Data
-@AllArgsConstructor
 public class ConnectionInfo<T> {
     private final ConnectionInfoKey key;
     private final T connection;
+    // 생성자 ConnectionInfo(key, connection), getKey(), getConnection()
 }
 ```
 - **역할**: 실제 연결 객체와 식별 키를 담는 컨테이너
@@ -239,12 +238,18 @@ if (client != null) {
 
 ```java
 // 1. ConnectionConfig 구현
-@Data
 public class RedisConnectionConfig implements ConnectionConfig {
     private String connection;
     private String host;
     private int port;
     private String password;
+
+    @Override
+    public String getConnection() {
+        return connection;
+    }
+
+    // 나머지 getter/setter 생략
 }
 
 // 2. ConnectionInfoReader 구현
