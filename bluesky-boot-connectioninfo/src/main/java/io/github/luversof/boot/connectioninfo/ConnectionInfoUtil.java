@@ -76,11 +76,20 @@ public final class ConnectionInfoUtil {
    * <p>{@code loaders.<loader>.connections.<alias>=<connection>}에 적힌 alias로도 찾는다. 코드는 alias만 알고, 어떤
    * DB를 쓸지는 설정이 정한다. alias가 여러 connection을 가리키면 첫 번째를 쓴다.
    *
+   * <p>context는 static 하나라 마지막으로 시작한 context를 따른다.
+   *
    * @param connectionKeyOrAlias connection key 또는 alias
    * @param connectionType 찾을 connection 타입
    * @return connection, 없으면 null
+   * @throws IllegalStateException context가 설정되지 않았을 때
    */
   public static <T> T getConnection(String connectionKeyOrAlias, Class<T> connectionType) {
+    if (applicationContext == null) {
+      throw new IllegalStateException(
+          "ApplicationContext is not set: start the app with SpringApplication"
+              + " (ConnectionInfoApplicationContextInitializer) or call"
+              + " ConnectionInfoUtil.setApplicationContext");
+    }
     var lookup = lookup(connectionType);
     if (lookup.registries().isEmpty()) {
       return null;

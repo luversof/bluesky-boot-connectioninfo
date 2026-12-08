@@ -21,6 +21,15 @@ import org.springframework.context.annotation.Configuration;
 class ConnectionInfoUtilTests {
 
   @Test
+  void failsClearlyWithoutApplicationContext() {
+    ConnectionInfoUtil.setApplicationContext(null);
+
+    assertThatThrownBy(() -> ConnectionInfoUtil.getConnection("any", Integer.class))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("ApplicationContext is not set");
+  }
+
+  @Test
   void lazyLoadAddsToRegistryOfRequestedType() {
     try (var context = new AnnotationConfigApplicationContext(Config.class)) {
       ConnectionInfoUtil.setApplicationContext(context);

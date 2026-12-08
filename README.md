@@ -162,65 +162,39 @@ bluesky-boot:
 
 ## 사용 예시
 
-### 1. 기본 사용법
+### 1. 설정에 적은 alias를 빈으로 주입
 
-```java
-@Service
-public class DatabaseService {
-    
-    private final ConnectionInfoRegistry<HikariDataSource> dataSourceRegistry;
-    
-    public DatabaseService(ConnectionInfoRegistry<HikariDataSource> dataSourceRegistry) {
-        this.dataSourceRegistry = dataSourceRegistry;
-    }
-    
-    public void executeQuery(String connectionName) {
-        ConnectionInfoKey key = new ConnectionInfoKey("hikaridatasource", connectionName);
-        ConnectionInfo<HikariDataSource> connectionInfo = dataSourceRegistry.getConnectionInfo(key);
-        
-        try (Connection conn = connectionInfo.getConnection().getConnection()) {
-            // 데이터베이스 작업 수행
-        }
-    }
-}
-```
-
-### 2. 특정 연결 정보로 JdbcTemplate 생성
+`loaders.hikaridatasource.connections.<alias>`마다 `<alias>DataSource` 빈이 등록됩니다(위 예시는 `app1DataSource`, `app2DataSource`).
 
 ```java
 @Configuration
-public class DatabaseConfiguration {
-    
+public class App1JdbcConfiguration {
+
     @Bean
-    @Primary
-    public JdbcTemplate primaryJdbcTemplate(ConnectionInfoRegistry<HikariDataSource> registry) {
-        ConnectionInfoKey key = new ConnectionInfoKey("hikaridatasource", "db-primary");
-        HikariDataSource dataSource = registry.getConnectionInfo(key).getConnection();
+    JdbcTemplate app1JdbcTemplate(@Qualifier("app1DataSource") DataSource dataSource) {
         return new JdbcTemplate(dataSource);
     }
 }
 ```
 
-### 3. 동적 연결 선택
+### 2. 실행 중에 이름으로 연결 선택
+
+설정에 미리 적지 않은 연결은 `ConnectionInfoUtil.getConnection`으로 꺼냅니다. 처음 보는 이름이면 메타 DB에서 읽어 만듭니다.
+`ConnectionInfoRegistry.getConnectionInfo(...)`는 이미 만든 연결만 찾고 메타 DB를 읽지 않으므로 이 용도로 쓰지 않습니다.
 
 ```java
 @Service
 public class MultiTenantService {
-    
-    private final ConnectionInfoRegistry<HikariDataSource> registry;
-    
+
     public void processForTenant(String tenantId) {
-        String connectionName = "tenant-" + tenantId;
-        ConnectionInfoKey key = new ConnectionInfoKey("hikaridatasource", connectionName);
-        
-        try {
-            ConnectionInfo<HikariDataSource> connectionInfo = registry.getConnectionInfo(key);
-            // 테넌트별 데이터베이스 작업
-        } catch (RuntimeException e) {
-            // 연결 정보가 없는 경우 처리
-            log.warn("Connection not found for tenant: {}", tenantId);
+        DataSource dataSource = ConnectionInfoUtil.getConnection("tenant-" + tenantId, DataSource.class);
+        if (dataSource == null) {
+            // 메타 DB에 없는 테넌트
+            return;
         }
+        // 테넌트별 데이터베이스 작업
     }
+}
 ```
 
 ## ConnectionInfoUtil (HikariDataSource / MongoClient 사용 사례)
@@ -234,7 +208,7 @@ MongoDB는 `MongoClient.class`)이나 그 상위 타입(예: `DataSource.class`)
 동작 요약:
 - 해당 타입의 레지스트리에서 `connectionKey`를 찾으면 첫 번째 연결 객체 반환. `connectionKey`는 대소문자를 구분하지 않습니다.
 - 못 찾으면 해당 타입을 만드는 `ConnectionInfoLoader`들에 대해 `load(List.of(connectionKey))`를 시도(지연 로드). 같은 키의 동시 요청은 한 번만 로드합니다.
-- 로드 성공 시 결과를 그 연결을 만든 Loader 타입의 레지스트리에 추가하고 연결 객체 반환. 실패 시 `null` 반환.
+- 로드 성공 시 결과를 그 연결을 만든 Loader 타입의 레지스트리에 추가하고 연결 객체 반환. 메타 DB에 없으면 `null`을 반환하고, 메타 DB 장애 등 예외는 그대로 던집니다. 두 경우 모두 1분 동안은 다시 읽지 않고 `null`을 반환합니다.
 
 구체적 예시:
 
@@ -256,7 +230,8 @@ if (client != null) {
 
 주의사항:
 - 타입 없는 `getConnection(String connectionKey)`는 제거되었습니다. `getConnection(connectionKey, DataSource.class)`처럼 타입을 지정하세요.
-- 초기화 시점: 호출 시점에 해당 loader/registry의 자동구성이 완료되어 있어야 합니다. 초기화가 끝나기 전 호출하면 `null`이 반환될 수 있습니다.
+- `SpringApplication`으로 띄워야 합니다. `ConnectionInfoApplicationContextInitializer`가 context를 static으로 넣어 두며, 넣기 전에 호출하면 `IllegalStateException`이 납니다.
+- context는 하나만 기억합니다. context가 여럿이면(예: 설정이 다른 테스트 context 캐시) 마지막으로 시작한 context를 따릅니다.
 
 ## 확장 방법
 

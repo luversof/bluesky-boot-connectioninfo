@@ -113,6 +113,25 @@ class MongoConnectionInfoTests {
   }
 
   @Test
+  void appliesStoredCredentialOnlyWhenConnectionStringHasNone() {
+    var loader =
+        new MongoDbMongoClientConnectionInfoLoader(new ConnectionInfoProperties(), List.of());
+    var config = config("a");
+    config.setUserName("user");
+    config.setPassword("secret");
+
+    var credential = loader.buildMongoClientSettings(config).getCredential();
+
+    assertThat(credential.getUserName()).isEqualTo("user");
+    assertThat(new String(credential.getPassword())).isEqualTo("secret");
+    assertThat(credential.getSource()).isEqualTo("admin");
+
+    config.setConnectionString("mongodb://other:pw@localhost:1/a?authSource=a");
+    assertThat(loader.buildMongoClientSettings(config).getCredential().getUserName())
+        .isEqualTo("other");
+  }
+
+  @Test
   void toStringHidesPassword() {
     var config = config("a");
     config.setPassword("secret");

@@ -9,6 +9,7 @@ import org.springframework.util.StringUtils;
 
 import com.mongodb.ConnectionString;
 import com.mongodb.MongoClientSettings;
+import com.mongodb.MongoCredential;
 import com.mongodb.ReadConcern;
 import com.mongodb.ReadConcernLevel;
 import com.mongodb.ReadPreference;
@@ -23,6 +24,7 @@ import io.github.luversof.boot.connectioninfo.ConnectionInfoKey;
 import io.github.luversof.boot.connectioninfo.ConnectionInfoProperties;
 import io.github.luversof.boot.connectioninfo.ConnectionInfoReader;
 import io.github.luversof.boot.connectioninfo.MongoClientConnectionConfig;
+import io.github.luversof.boot.security.crypto.factory.TextEncryptorFactories;
 
 /** MongoClient를 만드는 Loader. 만든 MongoClient는 앱 종료 시 닫혀 서버측 logical session을 반납(endSessions)한다. */
 public class MongoDbMongoClientConnectionInfoLoader
@@ -72,6 +74,19 @@ public class MongoDbMongoClientConnectionInfoLoader
       MongoClientConnectionConfig connectionConfig) {
     var connectionString = new ConnectionString(connectionConfig.getConnectionString());
     var settingsBuilder = MongoClientSettings.builder().applyConnectionString(connectionString);
+
+    // mongodb-mongoclient reader는 계정을 connectionString과 따로(암호화해) 저장할 수 있다. connectionString에 계정이 없을
+    // 때만 쓴다
+    if (connectionString.getCredential() == null
+        && connectionConfig.getUserName() != null
+        && connectionConfig.getPassword() != null) {
+      var encryptor = TextEncryptorFactories.getDelegatingTextEncryptor();
+      settingsBuilder.credential(
+          MongoCredential.createCredential(
+              encryptor.decrypt(connectionConfig.getUserName()),
+              this.defaultProperties.getAuthenticationDatabase(),
+              encryptor.decrypt(connectionConfig.getPassword()).toCharArray()));
+    }
 
     var connectionPoolProperties = this.defaultProperties.getConnectionPool();
     if (connectionPoolProperties != null) {
