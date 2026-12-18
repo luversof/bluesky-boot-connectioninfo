@@ -46,16 +46,16 @@ public abstract class AbstractConnectionInfoLoader<T, C extends ConnectionConfig
 
   @Override
   public List<ConnectionInfo<T>> load() {
-    if (connectionInfoProperties == null
-        || connectionInfoProperties.getLoaders() == null
-        || !connectionInfoProperties.getLoaders().containsKey(getLoaderKey())
-        || CollectionUtils.isEmpty(
-            connectionInfoProperties.getLoaders().get(getLoaderKey()).getConnections())) {
+    var loaderProperties =
+        connectionInfoProperties == null
+            ? null
+            : connectionInfoProperties.getLoaderProperties(getLoaderKey());
+    if (loaderProperties == null || CollectionUtils.isEmpty(loaderProperties.getConnections())) {
       return Collections.emptyList();
     }
 
     List<String> connectionList =
-        connectionInfoProperties.getLoaders().get(getLoaderKey()).getConnections().values().stream()
+        loaderProperties.getConnections().values().stream()
             .flatMap(List::stream)
             .distinct()
             .toList();

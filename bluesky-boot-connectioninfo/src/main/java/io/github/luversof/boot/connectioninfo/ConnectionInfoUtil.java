@@ -130,12 +130,12 @@ public final class ConnectionInfoUtil {
   /** connectionType을 만드는 Loader의 connections 설정에서 alias를 connection key로 바꾼다. alias가 아니면 그대로 둔다. */
   private static String resolveAlias(Lookup lookup, String connectionKeyOrAlias) {
     var connectionInfoProperties = lookup.connectionInfoProperties();
-    if (connectionInfoProperties == null || connectionInfoProperties.getLoaders() == null) {
+    if (connectionInfoProperties == null) {
       return connectionKeyOrAlias;
     }
     return lookup.loaderTargets().stream()
         .map(loaderTarget ->
-            connectionInfoProperties.getLoaders().get(loaderTarget.loader().getLoaderKey()))
+            connectionInfoProperties.getLoaderProperties(loaderTarget.loader().getLoaderKey()))
         .filter(loaderProperties ->
             loaderProperties != null && loaderProperties.getConnections() != null)
         // registry처럼 alias도 대소문자를 구분하지 않는다

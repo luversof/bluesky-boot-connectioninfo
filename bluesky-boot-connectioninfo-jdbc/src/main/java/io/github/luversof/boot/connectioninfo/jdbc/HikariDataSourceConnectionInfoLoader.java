@@ -18,7 +18,9 @@ import io.github.luversof.boot.security.crypto.factory.TextEncryptorFactories;
 public class HikariDataSourceConnectionInfoLoader
     extends AbstractConnectionInfoLoader<HikariDataSource, DataSourceConnectionConfig> {
 
-  protected String loaderKey = "hikaridatasource";
+  public static final String LOADER_KEY = "hikaridatasource";
+
+  protected String loaderKey = LOADER_KEY;
 
   /** Micrometer MeterRegistry(Hikari setMetricRegistry가 받는 타입). micrometer가 없어도 쓰도록 Object로 받는다. */
   private Supplier<Object> metricRegistrySupplier = () -> null;
@@ -71,36 +73,24 @@ public class HikariDataSourceConnectionInfoLoader
    * 기본값(connection마다 연결 10개 유지)을 쓴다.
    */
   HikariConfig createHikariConfig(String connection) {
-    var loaderProperties =
-        (connectionInfoProperties == null || connectionInfoProperties.getLoaders() == null)
-            ? null
-            : connectionInfoProperties.getLoaders().get(getLoaderKey());
     var properties = new Properties();
-    if (loaderProperties == null) {
-      return withoutFailFast(new HikariConfig(), properties);
-    }
-    if (loaderProperties.getProperties() != null) {
+    // HikariCP 기본값(1)은 풀을 만들 때 바로 연결해 실패하면 예외를 던지므로 대상 DB 하나만 내려가 있어도 앱 기동이 실패한다.
+    // Spring Boot DataSource처럼 첫 사용 때 연결한다.
+    properties.put("initializationFailTimeout", "-1");
+    var loaderProperties =
+        connectionInfoProperties == null
+            ? null
+            : connectionInfoProperties.getLoaderProperties(getLoaderKey());
+    if (loaderProperties != null && loaderProperties.getProperties() != null) {
       properties.putAll(loaderProperties.getProperties());
     }
-    if (loaderProperties.getConnectionProperties() != null) {
+    if (loaderProperties != null && loaderProperties.getConnectionProperties() != null) {
       // registry처럼 connection 이름은 대소문자를 구분하지 않는다
       loaderProperties.getConnectionProperties().entrySet().stream()
           .filter(entry -> entry.getKey().equalsIgnoreCase(connection))
           .findFirst()
           .ifPresent(entry -> properties.putAll(entry.getValue()));
     }
-    return withoutFailFast(
-        properties.isEmpty() ? new HikariConfig() : new HikariConfig(properties), properties);
-  }
-
-  /**
-   * initializationFailTimeout을 지정하지 않았으면 -1로 둔다. HikariCP 기본값(1)은 풀을 만들 때 바로 연결해 실패하면 예외를 던지므로 대상
-   * DB 하나만 내려가 있어도 앱 기동이 실패한다. Spring Boot DataSource처럼 첫 사용 때 연결한다.
-   */
-  private static HikariConfig withoutFailFast(HikariConfig config, Properties properties) {
-    if (!properties.containsKey("initializationFailTimeout")) {
-      config.setInitializationFailTimeout(-1);
-    }
-    return config;
+    return new HikariConfig(properties);
   }
 }

@@ -19,6 +19,7 @@ import com.zaxxer.hikari.HikariDataSource;
 import io.github.luversof.boot.connectioninfo.ConnectionInfo;
 import io.github.luversof.boot.connectioninfo.ConnectionInfoProperties;
 import io.github.luversof.boot.connectioninfo.ConnectionInfoRegistry;
+import io.github.luversof.boot.connectioninfo.jdbc.HikariDataSourceConnectionInfoLoader;
 
 /**
  * {@code loaders.hikaridatasource.connections.<alias>}마다 {@code <alias>DataSource} 이름으로
@@ -30,9 +31,7 @@ import io.github.luversof.boot.connectioninfo.ConnectionInfoRegistry;
 class ConnectionInfoDataSourceBeanRegistrar
     implements BeanDefinitionRegistryPostProcessor, EnvironmentAware {
 
-  static final String LOADER_KEY = "hikaridatasource";
-
-  static final String BEAN_NAME_SUFFIX = "DataSource";
+  private static final String BEAN_NAME_SUFFIX = "DataSource";
 
   private static final Logger log =
       LoggerFactory.getLogger(ConnectionInfoDataSourceBeanRegistrar.class);
@@ -51,7 +50,7 @@ class ConnectionInfoDataSourceBeanRegistrar
         Binder.get(environment)
             .bind("bluesky-boot.connection-info", ConnectionInfoProperties.class)
             .map(properties ->
-                properties.getLoaders() == null ? null : properties.getLoaders().get(LOADER_KEY))
+                properties.getLoaderProperties(HikariDataSourceConnectionInfoLoader.LOADER_KEY))
             .orElse(null);
     if (loaderProperties == null || loaderProperties.getConnections() == null) {
       return;

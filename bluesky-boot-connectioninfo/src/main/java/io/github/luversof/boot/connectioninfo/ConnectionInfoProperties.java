@@ -40,6 +40,11 @@ public class ConnectionInfoProperties {
     return readerProperties.getProperties();
   }
 
+  /** loaders.{loaderKey} 설정을 돌려준다. 없으면 null(loader 설정은 없어도 된다). */
+  public ConnectionInfoLoaderProperties getLoaderProperties(String loaderKey) {
+    return loaders == null ? null : loaders.get(loaderKey);
+  }
+
   public Map<String, ConnectionInfoLoaderProperties> getLoaders() {
     return loaders;
   }

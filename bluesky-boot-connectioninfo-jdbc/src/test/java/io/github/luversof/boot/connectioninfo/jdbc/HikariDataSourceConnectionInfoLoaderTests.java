@@ -39,7 +39,7 @@ class HikariDataSourceConnectionInfoLoaderTests {
   void namesPoolAfterConnectionAndRegistersMetrics() {
     // 빈이 아닌 풀(LazyLoad)도 지표가 붙고, pool 태그로 어느 connection인지 알 수 있어야 한다
     var meterRegistry = new SimpleMeterRegistry();
-    var loader = loader(withoutFirstConnection());
+    var loader = loader(withoutIdleConnections());
     loader.setMetricRegistrySupplier(() -> meterRegistry);
 
     var dataSource = loader.load(List.of("db1")).getFirst().getConnection();
@@ -55,7 +55,7 @@ class HikariDataSourceConnectionInfoLoaderTests {
 
   @Test
   void keepsConfiguredPoolNameAndSkipsMetricsWithoutRegistry() {
-    var loaderProperties = withoutFirstConnection();
+    var loaderProperties = withoutIdleConnections();
     loaderProperties.setConnectionProperties(Map.of("db1", Map.of("poolName", "custom")));
     var loader = loader(loaderProperties);
 
@@ -69,10 +69,9 @@ class HikariDataSourceConnectionInfoLoaderTests {
     }
   }
 
-  /** initializationFailTimeout=-1: DB 없이도 풀을 만들 수 있게 첫 연결 시도를 건너뛴다 */
-  private static ConnectionInfoLoaderProperties withoutFirstConnection() {
+  private static ConnectionInfoLoaderProperties withoutIdleConnections() {
     var loaderProperties = new ConnectionInfoLoaderProperties();
-    loaderProperties.setProperties(Map.of("minimumIdle", "0", "initializationFailTimeout", "-1"));
+    loaderProperties.setProperties(Map.of("minimumIdle", "0"));
     return loaderProperties;
   }
 

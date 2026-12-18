@@ -43,15 +43,10 @@ public interface ConnectionInfoRegistry<T> {
    * @return
    */
   default ConnectionInfo<T> getConnectionInfo(ConnectionInfoKey connectionInfoKey) {
-    // connectionKey는 문자열 조회와 같은 규칙(대소문자 무시)으로 비교한다
-    return getConnectionInfoList().stream()
+    return getConnectionInfo(connectionInfoKey.connectionKey()).stream()
         .filter(connectionInfo ->
-            connectionInfo.getKey().loaderKey().equals(connectionInfoKey.loaderKey())
-                && connectionInfo
-                    .getKey()
-                    .connectionKey()
-                    .equalsIgnoreCase(connectionInfoKey.connectionKey()))
-        .findAny()
+            connectionInfo.getKey().loaderKey().equals(connectionInfoKey.loaderKey()))
+        .findFirst()
         .orElseThrow(() ->
             new IllegalStateException("connection info does not exist: " + connectionInfoKey));
   }

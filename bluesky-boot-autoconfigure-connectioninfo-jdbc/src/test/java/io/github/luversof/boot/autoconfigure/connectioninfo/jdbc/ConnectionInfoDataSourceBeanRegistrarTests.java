@@ -16,7 +16,7 @@ import io.github.luversof.boot.connectioninfo.ConnectionInfoRegistry;
 import io.github.luversof.boot.connectioninfo.DataSourceConnectionConfig;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
-/** alias마다 {alias}DataSource 빈이 등록되는지. DB 없이 풀을 만들도록 첫 연결 시도를 끈다. */
+/** alias마다 {alias}DataSource 빈이 등록되는지. */
 class ConnectionInfoDataSourceBeanRegistrarTests {
 
   private static final String PREFIX = "bluesky-boot.connection-info.loaders.hikaridatasource.";
@@ -27,10 +27,7 @@ class ConnectionInfoDataSourceBeanRegistrarTests {
               AutoConfigurations.of(
                   ConnectionInfoAutoConfiguration.class, ConnectionInfoJdbcAutoConfiguration.class))
           .withBean(FakeReader.class)
-          .withPropertyValues(
-              PREFIX + "enabled=true",
-              PREFIX + "properties.initializationFailTimeout=-1",
-              PREFIX + "properties.minimumIdle=0");
+          .withPropertyValues(PREFIX + "enabled=true", PREFIX + "properties.minimumIdle=0");
 
   @Test
   void registersDataSourceBeanNamedAfterAlias() {
