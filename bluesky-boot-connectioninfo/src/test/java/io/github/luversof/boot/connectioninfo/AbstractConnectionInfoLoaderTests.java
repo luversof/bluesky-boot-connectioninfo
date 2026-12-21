@@ -37,6 +37,15 @@ class AbstractConnectionInfoLoaderTests {
   }
 
   @Test
+  void skipsConfigWhoseNameWasNotRequested() {
+    // 끝 공백을 무시하는 DB는 "db1 "을 요청해도 "db1"을 돌려준다. 만들면 registry에서 못 찾아 부를 때마다 새로 만든다
+    var loader = new TestLoader(List.of(reader("first", "db1")));
+
+    assertThat(loader.load(List.of("db1 "))).isEmpty();
+    assertThat(loader.load(List.of("DB1"))).hasSize(1);
+  }
+
+  @Test
   void returnsEmptyWithoutConnectionsOrReaders() {
     assertThat(new TestLoader(List.of(reader("first", "db1"))).load(List.of())).isEmpty();
     assertThat(new TestLoader(List.of()).load(List.of("db1"))).isEmpty();

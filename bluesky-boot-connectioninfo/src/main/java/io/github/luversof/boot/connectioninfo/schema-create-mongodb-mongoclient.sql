@@ -6,7 +6,7 @@ db.createCollection("MongoClientConnectionConfig", {
 			"required": [
 				"_id",
 				"connectionString",
-				"connnection"
+				"connection"
 			],
 			"properties": {
 				"_id": {
@@ -15,10 +15,13 @@ db.createCollection("MongoClientConnectionConfig", {
 				"connectionString": {
 					"bsonType": "string"
 				},
-				"connnection": {
+				"connection": {
 					"bsonType": "string"
 				},
-				"username": {
+				"database": {
+					"bsonType": "string"
+				},
+				"userName": {
 					"bsonType": "string"
 				},
 				"password": {

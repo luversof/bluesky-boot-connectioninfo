@@ -1,7 +1,5 @@
 package io.github.luversof.boot.connectioninfo;
 
-import java.util.Objects;
-
 import org.bson.codecs.pojo.annotations.BsonProperty;
 
 public class MongoClientConnectionConfig implements ConnectionConfig {
@@ -77,31 +75,5 @@ public class MongoClientConnectionConfig implements ConnectionConfig {
         + ", password="
         + (this.getPassword() == null ? null : "****")
         + ")";
-  }
-
-  @Override
-  public boolean equals(final Object o) {
-    if (o == this) return true;
-    if (!(o instanceof MongoClientConnectionConfig other)) return false;
-    return other.canEqual(this)
-        && Objects.equals(this.getConnection(), other.getConnection())
-        && Objects.equals(this.getConnectionString(), other.getConnectionString())
-        && Objects.equals(this.getDatabase(), other.getDatabase())
-        && Objects.equals(this.getUserName(), other.getUserName())
-        && Objects.equals(this.getPassword(), other.getPassword());
-  }
-
-  protected boolean canEqual(final Object other) {
-    return other instanceof MongoClientConnectionConfig;
-  }
-
-  @Override
-  public int hashCode() {
-    return Objects.hash(
-        this.getConnection(),
-        this.getConnectionString(),
-        this.getDatabase(),
-        this.getUserName(),
-        this.getPassword());
   }
 }

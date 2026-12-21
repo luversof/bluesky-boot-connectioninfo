@@ -124,7 +124,7 @@ bluesky-boot:
         properties:
           connectionString: "mongodb://localhost:27017"
           database: "connection_meta"
-    
+
     loaders:
       hikaridatasource:
         enabled: true
@@ -255,12 +255,12 @@ public class RedisConnectionConfig implements ConnectionConfig {
 // 2. ConnectionInfoReader 구현
 @Component
 public class RedisConnectionInfoReader implements ConnectionInfoReader<RedisConnectionConfig> {
-    
+
     @Override
     public String getReaderKey() {
         return "redis";
     }
-    
+
     @Override
     public List<RedisConnectionConfig> readConnectionConfigList(List<String> connectionList) {
         // Redis 연결 정보 읽기 구현
@@ -268,22 +268,40 @@ public class RedisConnectionInfoReader implements ConnectionInfoReader<RedisConn
     }
 }
 
-// 3. ConnectionInfoLoader 구현
+// 3. ConnectionInfoLoader 구현. 만든 연결은 AbstractConnectionInfoLoader가 앱 종료 시 닫는다
 @Component
-public class RedisConnectionInfoLoader implements ConnectionInfoLoader<JedisPool, RedisConnectionConfig> {
-    
+public class RedisConnectionInfoLoader extends AbstractConnectionInfoLoader<JedisPool, RedisConnectionConfig> {
+
+    public RedisConnectionInfoLoader(
+            ConnectionInfoProperties properties,
+            List<ConnectionInfoReader<RedisConnectionConfig>> readers) {
+        super(properties, readers);
+    }
+
     @Override
     public String getLoaderKey() {
         return "redis";
     }
-    
+
     @Override
-    public List<ConnectionInfo<JedisPool>> load() {
-        // JedisPool 생성 로직 구현
-        return Collections.emptyList();
+    protected ConnectionInfo<JedisPool> createConnectionInfo(RedisConnectionConfig config) {
+        // 비밀번호 설정 생략
+        return new ConnectionInfo<>(
+            new ConnectionInfoKey(getLoaderKey(), config.getConnection()),
+            new JedisPool(config.getHost(), config.getPort()));
     }
-    
-    // ... 기타 메서드 구현
+}
+
+// 4. ConnectionInfoRegistry 빈 등록. 없으면 ConnectionInfoUtil.getConnection이 항상 null을 돌려준다
+@Configuration
+public class RedisConnectionInfoConfiguration {
+
+    @Bean
+    ConnectionInfoRegistry<JedisPool> redisConnectionInfoRegistry(RedisConnectionInfoLoader loader) {
+        // 실행 중에 추가될 수 있어 조회와 추가가 동시에 일어난다
+        var connectionInfoList = new CopyOnWriteArrayList<>(loader.load());
+        return () -> connectionInfoList;
+    }
 }
 ```
 
@@ -292,18 +310,18 @@ public class RedisConnectionInfoLoader implements ConnectionInfoLoader<JedisPool
 ```java
 @Component
 public class FileBasedConnectionInfoReader implements ConnectionInfoReader<DataSourceConnectionConfig> {
-    
+
     @Override
     public String getReaderKey() {
         return "file-datasource";
     }
-    
+
     @Override
     public List<DataSourceConnectionConfig> readConnectionConfigList(List<String> connectionList) {
         // 파일에서 연결 정보 읽기
         return readFromFile(connectionList);
     }
-    
+
     private List<DataSourceConnectionConfig> readFromFile(List<String> connectionList) {
         // JSON, YAML, Properties 파일 등에서 읽기 구현
         return Collections.emptyList();
@@ -397,13 +415,17 @@ bluesky-boot:
 ```java
 @RestController
 public class ConnectionInfoController {
-    
+
     private final ConnectionInfoRegistry<HikariDataSource> registry;
-    
+
+    public ConnectionInfoController(ConnectionInfoRegistry<HikariDataSource> registry) {
+        this.registry = registry;
+    }
+
     @GetMapping("/connection-info/status")
     public Map<String, Object> getConnectionStatus() {
         List<ConnectionInfo<HikariDataSource>> connections = registry.getConnectionInfoList();
-        
+
         return connections.stream()
             .collect(Collectors.toMap(
                 info -> info.getKey().toString(),

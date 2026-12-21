@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
@@ -51,6 +53,25 @@ class ConnectionInfoWithoutDatabaseTests {
           assertThat(context).hasNotFailed();
           assertThat(context).doesNotHaveBean(ConnectionInfoRegistry.class);
         });
+  }
+
+  /** 설정 이름이나 조건 클래스가 틀리면 reader가 조용히 빠지므로 켰을 때 그 reader만 등록되는지 본다. */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "mariadb-datasource",
+        "mysql-datasource",
+        "postgresql-datasource",
+        "sqlserver-datasource"
+      })
+  void registersOnlyEnabledReader(String readerKey) {
+    this.contextRunner.run(
+        context -> assertThat(context).doesNotHaveBean(ConnectionInfoReader.class));
+    this.contextRunner
+        .withPropertyValues("bluesky-boot.connection-info.readers." + readerKey + ".enabled=true")
+        .run(context ->
+            assertThat(context.getBean(ConnectionInfoReader.class).getReaderKey())
+                .isEqualTo(readerKey));
   }
 
   @Test

@@ -80,7 +80,7 @@ public abstract class AbstractConnectionInfoLoader<T, C extends ConnectionConfig
       var readConnectionConfigList = connectionInfoReader.readConnectionConfigList(connectionList);
       if (!CollectionUtils.isEmpty(readConnectionConfigList)) {
         addConnectionConfigList(
-            connectionConfigList, readConnectionConfigList, connectionInfoReader);
+            connectionConfigList, readConnectionConfigList, connectionList, connectionInfoReader);
       }
     }
 
@@ -106,15 +106,25 @@ public abstract class AbstractConnectionInfoLoader<T, C extends ConnectionConfig
    *
    * <p>여러 리더가 같은 connection을 알고 있으면(예: mysql/mariadb 리더, mongodb/properties 리더를 함께 사용) 같은
    * connection이 중복 생성되고, registry에서 조회되지 않는 쪽은 닫히지 않은 채 남는다. 먼저 조회된 리더의 설정을 유지한다.
+   *
+   * <p>요청하지 않은 이름은 버린다. MariaDB·SQL Server는 끝 공백을 무시하고 비교해 "db1 "을 요청해도 "db1"을 돌려주는데, 그대로 만들면
+   * registry에서 "db1 "을 찾지 못해 LazyLoad가 부를 때마다 connection을 새로 만든다.
    */
   private void addConnectionConfigList(
       List<C> connectionConfigList,
       List<C> readConnectionConfigList,
+      List<String> connectionList,
       ConnectionInfoReader<C> connectionInfoReader) {
     for (var connectionConfig : readConnectionConfigList) {
       if (connectionConfig == null || !StringUtils.hasText(connectionConfig.getConnection())) {
         log.warn(
             "skip database connection without connection name from reader ({})",
+            connectionInfoReader.getReaderKey());
+      } else if (connectionList.stream()
+          .noneMatch(connectionConfig.getConnection()::equalsIgnoreCase)) {
+        log.warn(
+            "skip database connection ({}) that was not requested from reader ({})",
+            connectionConfig.getConnection(),
             connectionInfoReader.getReaderKey());
       } else if (containsConnection(connectionConfigList, connectionConfig.getConnection())) {
         log.warn(

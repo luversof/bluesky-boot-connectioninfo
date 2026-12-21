@@ -1,7 +1,5 @@
 package io.github.luversof.boot.connectioninfo;
 
-import java.util.Objects;
-
 public class DataSourceConnectionConfig implements ConnectionConfig {
 
   private String connection;
@@ -55,26 +53,5 @@ public class DataSourceConnectionConfig implements ConnectionConfig {
         + ", password="
         + (this.getPassword() == null ? null : "****")
         + ")";
-  }
-
-  @Override
-  public boolean equals(final Object o) {
-    if (o == this) return true;
-    if (!(o instanceof DataSourceConnectionConfig other)) return false;
-    return other.canEqual(this)
-        && Objects.equals(this.getConnection(), other.getConnection())
-        && Objects.equals(this.getUrl(), other.getUrl())
-        && Objects.equals(this.getUsername(), other.getUsername())
-        && Objects.equals(this.getPassword(), other.getPassword());
-  }
-
-  protected boolean canEqual(final Object other) {
-    return other instanceof DataSourceConnectionConfig;
-  }
-
-  @Override
-  public int hashCode() {
-    return Objects.hash(
-        this.getConnection(), this.getUrl(), this.getUsername(), this.getPassword());
   }
 }
