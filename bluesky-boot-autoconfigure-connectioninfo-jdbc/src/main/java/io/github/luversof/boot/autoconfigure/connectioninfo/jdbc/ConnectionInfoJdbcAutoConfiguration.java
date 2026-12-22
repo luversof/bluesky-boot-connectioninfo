@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
 import org.springframework.util.ClassUtils;
@@ -149,14 +150,13 @@ public class ConnectionInfoJdbcAutoConfiguration {
     return loader;
   }
 
-  @Bean
+  @Configuration(proxyBeanMethods = false)
   @ConditionalOnProperty(
       prefix = "bluesky-boot.connection-info.loaders",
       name = "hikaridatasource.enabled",
       havingValue = "true")
-  static ConnectionInfoDataSourceBeanRegistrar connectionInfoDataSourceBeanRegistrar() {
-    return new ConnectionInfoDataSourceBeanRegistrar();
-  }
+  @Import(ConnectionInfoDataSourceBeanRegistrar.class)
+  static class DataSourceBeanConfiguration {}
 
   @Bean
   <T extends HikariDataSource, C extends DataSourceConnectionConfig>

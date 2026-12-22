@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 
+import javax.sql.DataSource;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import com.zaxxer.hikari.HikariDataSource;
@@ -41,6 +44,18 @@ class ConnectionInfoDataSourceBeanRegistrarTests {
               context.getBean(ConnectionInfoRegistry.class);
           assertThat(dataSource)
               .isSameAs(registry.getConnectionInfo("db_stock").getFirst().getConnection());
+        });
+  }
+
+  @Test
+  void startsWithoutSpringDatasourceUrl() {
+    // Boot가 alias 빈을 보지 못하면 url 없는 dataSource를 만들다가 기동이 실패한다
+    this.contextRunner
+        .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class))
+        .withPropertyValues(PREFIX + "connections.stock=db_stock")
+        .run(context -> {
+          assertThat(context).hasNotFailed();
+          assertThat(context.getBeansOfType(DataSource.class)).containsOnlyKeys("stockDataSource");
         });
   }
 

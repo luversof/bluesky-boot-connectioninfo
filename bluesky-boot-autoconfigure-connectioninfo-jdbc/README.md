@@ -41,8 +41,8 @@ AbstractConnectionInfoLoader
 # MariaDB DataSource Reader 활성화
 bluesky-boot.connection-info.readers.mariadb-datasource.enabled=true
 bluesky-boot.connection-info.readers.mariadb-datasource.properties.url=jdbc:mariadb://localhost:3306/connection_info
-bluesky-boot.connection-info.readers.mariadb-datasource.properties.username={cipher}encrypted_username
-bluesky-boot.connection-info.readers.mariadb-datasource.properties.password={cipher}encrypted_password
+bluesky-boot.connection-info.readers.mariadb-datasource.properties.username={text}encrypted_username
+bluesky-boot.connection-info.readers.mariadb-datasource.properties.password={text}encrypted_password
 
 # HikariDataSource Loader 활성화
 bluesky-boot.connection-info.loaders.hikaridatasource.enabled=true
@@ -64,6 +64,7 @@ bluesky-boot.connection-info.loaders.hikaridatasource.connection-properties.conn
 alias마다 `<alias>DataSource` 이름의 `HikariDataSource` 빈도 등록됩니다(위 예시는 `app1DataSource`, `app2DataSource`).
 `@Qualifier("app1DataSource") DataSource dataSource`로 주입할 수 있고, 빈이므로 Spring Boot가 hikaricp 지표와 DB health를 붙입니다.
 - 같은 이름의 빈이 이미 있으면 등록하지 않습니다.
+- 이 빈이 등록되면 Spring Boot는 `spring.datasource.*`로 기본 `dataSource` 빈을 만들지 않습니다. 둘 다 필요하면 `dataSource` 빈을 직접 등록합니다.
 - connection을 만들지 못했으면(메타 DB에 없음) 경고 로그만 남기고 빈을 만들지 않습니다. 기동은 계속됩니다.
 - 풀은 Loader가 닫으므로 Spring이 따로 닫지 않습니다.
 
@@ -72,24 +73,20 @@ alias마다 `<alias>DataSource` 이름의 `HikariDataSource` 빈도 등록됩니
 
 ### 데이터베이스 스키마
 
-연결 정보를 저장할 테이블이 필요합니다:
+연결 정보를 저장할 `DataSourceConnectionConfig` 테이블이 필요합니다. 메타 DB 종류에 맞는 스크립트로 만듭니다:
 
-```sql
-CREATE TABLE DataSourceConnectionConfig (
-    connection VARCHAR(255) PRIMARY KEY,
-    url VARCHAR(512) NOT NULL,
-    username VARCHAR(255) NOT NULL,
-    password VARCHAR(255) NOT NULL,
-    extradata TEXT
-);
-```
+- MySQL, MariaDB: [schema-create-mariadb-datasource.sql](../bluesky-boot-connectioninfo/src/main/java/io/github/luversof/boot/connectioninfo/schema-create-mariadb-datasource.sql)
+- PostgreSQL: [schema-create-postgresql-datasource.sql](../bluesky-boot-connectioninfo/src/main/java/io/github/luversof/boot/connectioninfo/schema-create-postgresql-datasource.sql)
+- SQL Server: [schema-create-sqlserver-datasource.sql](../bluesky-boot-connectioninfo/src/main/java/io/github/luversof/boot/connectioninfo/schema-create-sqlserver-datasource.sql)
 
 ### 데이터 예시
 
+PostgreSQL에서는 테이블 이름을 `"DataSourceConnectionConfig"`처럼 큰따옴표로 감쌉니다.
+
 ```sql
 INSERT INTO DataSourceConnectionConfig (connection, url, username, password) VALUES
-('app-db', 'jdbc:mariadb://localhost:3306/app_db', '{cipher}encrypted_user', '{cipher}encrypted_pass'),
-('report-db', 'jdbc:postgresql://localhost:5432/report_db', '{cipher}encrypted_user', '{cipher}encrypted_pass');
+('app-db', 'jdbc:mariadb://localhost:3306/app_db', '{text}encrypted_user', '{text}encrypted_pass'),
+('report-db', 'jdbc:postgresql://localhost:5432/report_db', '{text}encrypted_user', '{text}encrypted_pass');
 ```
 
 ## 사용법
@@ -162,9 +159,11 @@ DataSource dataSource = ConnectionInfoUtil.getConnection("report-db", DataSource
 
 ```properties
 # 암호화된 값 사용
-bluesky-boot.connection-info.readers.mariadb-datasource.properties.username={cipher}AQB...
-bluesky-boot.connection-info.readers.mariadb-datasource.properties.password={cipher}AQC...
+bluesky-boot.connection-info.readers.mariadb-datasource.properties.username={text}AQB...
+bluesky-boot.connection-info.readers.mariadb-datasource.properties.password={text}AQC...
 ```
+
+암호화 키 설정은 [루트 README의 보안 고려사항](../README.md#보안-고려사항)을 참고하세요.
 
 ### 설정 파일 보안
 

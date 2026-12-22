@@ -117,8 +117,8 @@ bluesky-boot:
         enabled: true
         properties:
           url: "jdbc:mariadb://localhost:3306/connection_meta"
-          username: "{cipher}encrypted_username"
-          password: "{cipher}encrypted_password"
+          username: "{text}encrypted_username"
+          password: "{text}encrypted_password"
       mongodb-mongoclient:
         enabled: true
         properties:
@@ -351,17 +351,19 @@ public class FileBasedConnectionInfoReader implements ConnectionInfoReader<DataS
 </dependency>
 ```
 
-2. (선택) 커스텀 `TextEncryptor`를 등록하려면 애플리케이션 시작 전에 `TextEncryptorFactories.createDelegatingTextEncryptor(...)`로 등록하세요.
+2. 암호화 키의 위치를 시스템 프로퍼티 `bluesky-boot.crypto.config`나 환경변수 `BLUESKY_BOOT_CRYPTO_CONFIG`로 지정합니다. 코드에 기본 키가 없으므로 지정하지 않으면 `{text}` 값을 암호화하거나 복호화할 수 없습니다. 키 파일 형식은 [bluesky-boot-crypto README](https://github.com/luversof/bluesky-boot-crypto#readme)를 참고하세요.
+
+3. (선택) 커스텀 `TextEncryptor`를 등록하려면 애플리케이션 시작 전에 `TextEncryptorFactories.getDelegatingTextEncryptor().addTextEncryptor(...)`로 등록하세요.
 
 ```java
 public static void main(String[] args) {
-        // 예: 기본 provided encryptor 대신 키를 지정한 encryptor 등록
-        TextEncryptorFactories.createDelegatingTextEncryptor("myid", myEncryptor);
+        // 예: {myid}로 시작하는 값을 복호화할 encryptor 등록
+        TextEncryptorFactories.getDelegatingTextEncryptor().addTextEncryptor("myid", myEncryptor);
         SpringApplication.run(Application.class, args);
 }
 ```
 
-3. 값을 암호화하여 properties에 넣습니다(암호문은 `{id}...` 형식). 예: `application.yml`에서 `connection-info` 설정:
+4. 값을 암호화하여 properties에 넣습니다(암호문은 `{id}...` 형식). 예: `application.yml`에서 `connection-info` 설정:
 
 ```yaml
 bluesky-boot:

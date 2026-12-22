@@ -7,12 +7,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
-import org.springframework.beans.factory.support.BeanDefinitionRegistryPostProcessor;
 import org.springframework.beans.factory.support.RootBeanDefinition;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.EnvironmentAware;
+import org.springframework.context.annotation.ImportBeanDefinitionRegistrar;
 import org.springframework.core.ResolvableType;
 import org.springframework.core.env.Environment;
+import org.springframework.core.type.AnnotationMetadata;
 
 import com.zaxxer.hikari.HikariDataSource;
 
@@ -27,9 +28,12 @@ import io.github.luversof.boot.connectioninfo.jdbc.HikariDataSourceConnectionInf
  *
  * <p>빈이 되어야 Spring Boot가 hikaricp 지표와 DB health를 붙이고, {@code @Qualifier("stockDataSource")}처럼 주입할 수
  * 있다. 이름에 타입 접미사를 붙여 도메인 빈 이름(예: {@code stock})과 겹치지 않게 한다. 같은 이름의 빈이 이미 있으면 등록하지 않는다.
+ *
+ * <p>자동 구성 순서대로 등록되도록 {@code @Import}로 붙인다. 그래야 뒤에 오는 Spring Boot의 DataSourceAutoConfiguration이 이
+ * 빈을 보고 물러난다.
  */
 class ConnectionInfoDataSourceBeanRegistrar
-    implements BeanDefinitionRegistryPostProcessor, EnvironmentAware {
+    implements ImportBeanDefinitionRegistrar, EnvironmentAware {
 
   private static final String BEAN_NAME_SUFFIX = "DataSource";
 
@@ -44,7 +48,8 @@ class ConnectionInfoDataSourceBeanRegistrar
   }
 
   @Override
-  public void postProcessBeanDefinitionRegistry(BeanDefinitionRegistry registry) {
+  public void registerBeanDefinitions(
+      AnnotationMetadata importingClassMetadata, BeanDefinitionRegistry registry) {
     // ConnectionInfoProperties 빈은 아직 없으므로 같은 prefix를 직접 바인딩한다
     var loaderProperties =
         Binder.get(environment)
